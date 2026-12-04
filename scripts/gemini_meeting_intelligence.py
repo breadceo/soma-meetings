@@ -98,6 +98,40 @@ SUMMARY_SCHEMA = {
 }
 
 
+# final/manual 전용 — hipocampus meeting-digest 렌더에 쓴다. live 증분 schema 는 건드리지 않는다.
+FINAL_SUMMARY_SCHEMA = {
+    **SUMMARY_SCHEMA,
+    "required": SUMMARY_SCHEMA["required"] + ["digest"],
+    "properties": {
+        **SUMMARY_SCHEMA["properties"],
+        "digest": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["participants", "decisions", "actionItems", "keywords"],
+            "properties": {
+                "participants": {"type": "array", "items": {"type": "string"}},
+                "decisions": {"type": "array", "items": {"type": "string"}},
+                "actionItems": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["owners", "task", "due"],
+                        "properties": {
+                            "owners": {"type": "array", "items": {"type": "string"}},
+                            "task": {"type": "string"},
+                            "due": {"type": ["string", "null"]},
+                        },
+                    },
+                },
+                "keywords": {"type": "array", "items": {"type": "string"}},
+            },
+        },
+    },
+}
+FINAL_MAX_OUTPUT_TOKENS = 16000
+
+
 def save_key(path, key, force=False):
     key = key.strip()
     if not key or any(c.isspace() for c in key):
@@ -157,7 +191,7 @@ def thinking_config_for(model):
     return {"thinkingLevel": "LOW"}
 
 
-def build_request(prompt, model, smoke_test=False):
+def build_request(prompt, model, smoke_test=False, final=False):
     if not prompt.strip():
         raise ValueError("분석할 prompt가 없습니다. 앱 Custom Command에서 실행하세요.")
     if smoke_test:
@@ -168,14 +202,14 @@ def build_request(prompt, model, smoke_test=False):
             "required": ["ok"],
         }
     else:
-        schema = SUMMARY_SCHEMA
+        schema = FINAL_SUMMARY_SCHEMA if final else SUMMARY_SCHEMA
 
     return {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseJsonSchema": schema,
-            "maxOutputTokens": 128 if smoke_test else 4000,
+            "maxOutputTokens": 128 if smoke_test else (FINAL_MAX_OUTPUT_TOKENS if final else 4000),
             "thinkingConfig": thinking_config_for(model),
         },
     }
@@ -236,7 +270,9 @@ def response_text(response):
     try:
         parsed = json.loads(text)
     except (ValueError, TypeError):
-        raise ValueError("Gemini 응답에 유효한 JSON 객체가 없습니다.") from None
+        raise ValueError(
+            "Gemini 응답에 유효한 JSON 객체가 없습니다 ({}).".format(candidate.get("finishReason", "UNKNOWN"))
+        ) from None
     if not isinstance(parsed, dict):
         raise ValueError("Gemini 응답은 JSON 객체여야 합니다.")
     return json.dumps(parsed, ensure_ascii=False)
@@ -271,7 +307,7 @@ def main():
         reason = resolve_reason()
         model = resolve_model(args.model, args.live_model, args.final_model, reason)
         prompt = "Return a JSON object with ok set to true." if args.smoke_test else sys.stdin.read()
-        body = build_request(prompt, model, args.smoke_test)
+        body = build_request(prompt, model, args.smoke_test, final=reason in FINAL_REASONS)
 
         if args.dry_run:
             print(

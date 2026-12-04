@@ -127,29 +127,61 @@ public struct MeetingSummary: Codable, Equatable, Sendable {
     }
 }
 
+public struct ActionItem: Codable, Equatable, Sendable {
+    public var owners: [String]
+    public var task: String
+    public var due: String?
+
+    public init(owners: [String], task: String, due: String? = nil) {
+        self.owners = owners
+        self.task = task
+        self.due = due
+    }
+}
+
+/// final/manual 전체 요약에만 붙는 회의록 필드. hipocampus 가 meeting-digest md 로 렌더한다.
+public struct MeetingDigest: Codable, Equatable, Sendable {
+    public var participants: [String]
+    public var decisions: [String]
+    public var actionItems: [ActionItem]
+    public var keywords: [String]
+
+    public init(participants: [String] = [], decisions: [String] = [], actionItems: [ActionItem] = [], keywords: [String] = []) {
+        self.participants = participants
+        self.decisions = decisions
+        self.actionItems = actionItems
+        self.keywords = keywords
+    }
+}
+
 public struct SummarySnapshot: Codable, Equatable, Sendable {
     public var currentIssue: CurrentIssue
     public var meetingSummary: MeetingSummary
+    public var digest: MeetingDigest?
     public var generatedAt: Date
 
     public init(
         currentIssue: CurrentIssue = CurrentIssue(),
         meetingSummary: MeetingSummary = MeetingSummary(),
+        digest: MeetingDigest? = nil,
         generatedAt: Date = Date()
     ) {
         self.currentIssue = currentIssue
         self.meetingSummary = meetingSummary
+        self.digest = digest
         self.generatedAt = generatedAt
     }
 
     public func merging(
         currentIssue incomingIssue: CurrentIssue?,
         meetingSummary incomingSummary: MeetingSummary?,
+        digest incomingDigest: MeetingDigest? = nil,
         generatedAt: Date = Date()
     ) -> SummarySnapshot {
         SummarySnapshot(
             currentIssue: incomingIssue ?? currentIssue,
             meetingSummary: incomingSummary ?? meetingSummary,
+            digest: incomingDigest,  // live 패치는 digest 를 버린다 — 회의 중 manual digest 가 최종본처럼 남지 않게
             generatedAt: generatedAt
         )
     }
@@ -159,6 +191,7 @@ public enum SummaryOutputDecoder {
     private struct Envelope: Decodable {
         var currentIssue: CurrentIssue?
         var meetingSummary: MeetingSummary?
+        var digest: MeetingDigest?
     }
 
     public static func decode(output: String, previous: SummarySnapshot? = nil) throws -> SummarySnapshot {
@@ -184,6 +217,7 @@ public enum SummaryOutputDecoder {
             return previous.merging(
                 currentIssue: resolvedIssue,
                 meetingSummary: resolvedSummary,
+                digest: envelope.digest,
                 generatedAt: Date()
             )
         }
@@ -197,6 +231,7 @@ public enum SummaryOutputDecoder {
         return SummarySnapshot(
             currentIssue: issue,
             meetingSummary: summary,
+            digest: envelope.digest,
             generatedAt: Date()
         )
     }
