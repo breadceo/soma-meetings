@@ -277,7 +277,8 @@ public enum AnalysisPromptBuilder {
     digest 규칙:
     - participants·owners는 fullTranscript의 "[mm:ss] 발화자:" 표기 그대로 쓰세요(예: "Ethan Kim"). 이메일·직함·괄호·굵게 표시를 붙이지 마세요.
     - participants에는 한 번이라도 발화한 사람만 넣으세요. meetingMetadata.participants는 참석자 명단일 뿐입니다.
-    - decisions·actionItems는 회의에서 명시적으로 합의·배정된 것만 넣고 추론하지 마세요. 없으면 빈 배열입니다.
+    - decisions는 회의에서 명시적으로 합의된 것만 넣고 추론하지 마세요. 없으면 빈 배열입니다.
+    - actionItems에는 남에게 명시적으로 배정된 일과, 발화자가 스스로 하겠다고 말한 일("~할 예정입니다", "~해 보겠습니다")을 모두 넣고 그 발화자를 owner로 쓰세요. 이미 끝낸 일·추측은 넣지 마세요. 서로 다른 일은 합치지 말고 한 항목에 할 일 하나만 쓰세요.
     - task에는 콜론(:)을 쓰지 마세요.
 
     """
