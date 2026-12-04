@@ -1,0 +1,18 @@
+.gitignore
+  h_d82ccb34241a0d 6
+Sources/SomaMeetingsCore/SummaryModels.swift
+  h_d82ccb34241a0d 184
+Tests/SomaMeetingsCoreTests/MeetingDigestTests.swift
+  h_d82ccb34241a0d 40,43
+---
+{
+  "schema_version": "zax-attestation/1.2.0",
+  "base_commit_sha": "100e8c31e1af2d7771c90651a8ee03f641e52e45",
+  "prompts": {},
+  "humans": {
+    "h_d82ccb34241a0d": {
+      "author": "ethan@zigbang.com"
+    }
+  },
+  "attribution_source": "human_fallback"
+}
