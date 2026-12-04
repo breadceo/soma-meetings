@@ -37,10 +37,10 @@ final class MeetingDigestTests: XCTestCase {
         XCTAssertEqual(restored.digest, snapshot.digest)
     }
 
-    func testLivePatchKeepsPreviousDigestAndOldCacheDecodesWithoutDigest() throws {
+    func testLivePatchDropsPreviousDigestAndOldCacheDecodesWithoutDigest() throws {
         let previous = SummarySnapshot(digest: MeetingDigest(participants: ["Ethan Kim"]))
         let merged = try SummaryOutputDecoder.decode(output: #"{"currentIssue": "새 논점"}"#, previous: previous)
-        XCTAssertEqual(merged.digest?.participants, ["Ethan Kim"])
+        XCTAssertNil(merged.digest)
 
         let old = #"{"currentIssue": {"summary": "s", "openQuestions": []}, "meetingSummary": {"overview": "o", "keyPoints": [], "openQuestions": []}, "generatedAt": "2026-12-01T00:00:00Z"}"#
         let decoder = JSONDecoder()

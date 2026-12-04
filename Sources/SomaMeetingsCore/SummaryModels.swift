@@ -181,7 +181,7 @@ public struct SummarySnapshot: Codable, Equatable, Sendable {
         SummarySnapshot(
             currentIssue: incomingIssue ?? currentIssue,
             meetingSummary: incomingSummary ?? meetingSummary,
-            digest: incomingDigest ?? digest,
+            digest: incomingDigest,  // live 패치는 digest 를 버린다 — 회의 중 manual digest 가 최종본처럼 남지 않게
             generatedAt: generatedAt
         )
     }
