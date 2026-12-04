@@ -1,0 +1,14 @@
+Sources/SomaMeetingsCore/AnalysisEngine.swift
+  h_d82ccb34241a0d 280-281
+---
+{
+  "schema_version": "zax-attestation/1.2.0",
+  "base_commit_sha": "e1e34bffdd163f8c6df1857080ffaf9b95edf17c",
+  "prompts": {},
+  "humans": {
+    "h_d82ccb34241a0d": {
+      "author": "ethan@zigbang.com"
+    }
+  },
+  "attribution_source": "human_fallback"
+}
