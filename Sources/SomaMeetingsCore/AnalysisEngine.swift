@@ -254,19 +254,39 @@ public enum AnalysisPromptBuilder {
         - keyPoints와 openQuestions는 각각 최대 5개로 핵심만 남기세요.
         - evidence.timestamp는 원문의 경과 시간(예: "04:13")을 그대로 사용하세요.
         - 확실하지 않은 내용은 단정하지 말고 openQuestions에 남기세요.
-
+        \(isFullWrapUp(request) ? digestInstructions : "")
         Payload:
         \(payloadJSON)
         """
     }
 
+    private static func isFullWrapUp(_ request: AnalysisRequest) -> Bool {
+        request.reason == "final" || request.reason == "manual"
+    }
+
+    // final/manual 에서만 요구한다 — live 증분 프롬프트·응답 토큰은 늘리지 않는다.
+    private static let digestInstructions = """
+
+    final_full·manual_full 모드에서는 최상위에 "digest" 객체를 반드시 추가하세요:
+    "digest": {
+      "participants": ["실제로 발화한 사람 이름"],
+      "decisions": ["명시적으로 합의된 결정"],
+      "actionItems": [{"owners": ["담당자 이름"], "task": "할 일", "due": "언급된 기한 또는 null"}],
+      "keywords": ["핵심 키워드"]
+    }
+    digest 규칙:
+    - participants·owners는 fullTranscript의 "[mm:ss] 발화자:" 표기 그대로 쓰세요(예: "Ethan Kim"). 이메일·직함·괄호·굵게 표시를 붙이지 마세요.
+    - participants에는 한 번이라도 발화한 사람만 넣으세요. meetingMetadata.participants는 참석자 명단일 뿐입니다.
+    - decisions·actionItems는 회의에서 명시적으로 합의·배정된 것만 넣고 추론하지 마세요. 없으면 빈 배열입니다.
+    - task에는 콜론(:)을 쓰지 마세요.
+
+    """
+
     private static func makeTranscriptContext(for request: AnalysisRequest) -> TranscriptContext {
         let rawTranscript = request.rawTranscript
         let rawCount = rawTranscript.count
         let clampedCount = min(max(0, request.lastAnalyzedCharacterCount), rawCount)
-        let isFullWrapUp = request.reason == "final" || request.reason == "manual"
-
-        if isFullWrapUp {
+        if isFullWrapUp(request) {
             let formatted = formattedDialogueText(from: rawTranscript)
             let fullTranscript = balancedExcerpt(from: formatted, limit: maxFullMeetingTranscriptCharacters)
             return TranscriptContext(
